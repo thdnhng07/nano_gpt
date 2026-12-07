@@ -1,4 +1,5 @@
 import torch
+from tqdm import tqdm
 import torch.nn as nn
 from torch.nn import functional as F
 
@@ -15,6 +16,8 @@ elif torch.backends.mps.is_available():
 else:
     device = 'cpu'
 print(f"using device: {device}")
+# device = 'cuda' if torch.cuda.is_available() else 'cpu'
+# print(f"using device: {device}")
 eval_iters = 200
 n_embed = 384
 n_head = 6
@@ -210,12 +213,13 @@ print(sum(p.numel() for p in m.parameters())/1e6, 'M parameters')
 # create a PyTorch optimizer
 optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
 
-for iter in range(max_iters):
+pbar = tqdm(range(max_iters), desc="training")
+for iter in pbar:
 
     # every once in a while evaluate the loss on train and val sets
     if iter % eval_interval == 0 or iter == max_iters - 1:
         losses = estimate_loss()
-        print(f"step {iter}: train loss {losses['train']:.4f}, val loss {losses['val']:.4f}")
+        tqdm.write(f"step {iter}: train loss {losses['train']:.4f}, val loss {losses['val']:.4f}")
 
     # sample a batch of data
     xb, yb = get_batch('train')
